@@ -1,17 +1,55 @@
-# Deploy SEMESTA NUSA Online — Free Beta v0.5
+# SEMESTA NUSA — Deployment Runbook
 
-The free-first route is **Cloudflare Pages + Supabase Free + existing PeerJS room transport**. Render and Colyseus are not required for this beta.
+## Target hosting
 
-1. Upload `Semesta-Nusa-Online-Free-v0.5-Indonesia.zip` to the root of this GitHub repository.
-2. Create a Cloudflare Pages project connected to `3SPADA/SEMESTA-NUSA`.
-3. Use Framework preset **None**, production branch `main`, output directory `dist`, and the build command from [CLOUDFLARE-PAGES-SETUP.md](CLOUDFLARE-PAGES-SETUP.md).
-4. Set the production Pages URL in Supabase Authentication → URL Configuration and add it to allowed Redirect URLs.
-5. Test registration, email confirmation, sign-in, cloud save, and PeerJS room join from separate browsers.
+- Provider: Cloudflare Pages
+- Account: R3DLAVA (the connected account with `r3dlavaofficial.workers.dev`)
+- Existing Pages project: `semesta-nusa`
+- Intended Pages hostname: `https://semesta-nusa.pages.dev`
 
-The Supabase project `semesta-nusa` already exists in Singapore. Its `public.player_profiles` table is deployed with RLS enabled. The v0.5 package includes the public Project URL and Publishable key in its browser config. Do not use a Secret or `service_role` key in the frontend.
+## Current state (verified 17 December 2026)
 
-The optional Colyseus server remains under `online-core/server`; it still needs its own host and is not used by the Free Beta.
+The Pages project exists but is a blank project:
+- zero deployments;
+- no Git provider connected;
+- no production build configuration;
+- no active production deployment.
 
-## Limits
+The URL currently returns HTTP 522 because there is no deployment. This is not the active production website.
 
-This beta has not been load-tested and does not guarantee 100–500 concurrent players. Supabase handles accounts and player save data, not authoritative movement simulation. PeerJS rooms remain host/peer based.
+## Important repository state
+
+The GitHub repository `3SPADA/SEMESTA-NUSA` currently contains project documentation and `supabase/schema.sql`, but not the game HTML, runtime scripts, fonts, or image assets.
+
+**Do not connect this repo to Pages as a production build until the complete game source and assets are committed.** Connecting it now would not deploy the game.
+
+Candidate release package:
+`Semesta-Nusa-Player-Accounts-Guest-Mode-v0.7.zip`
+
+The package is a release candidate, not the active production build. Its contents include an `index.html`, `assets/`, and `supabase-config.js`.
+
+## Deployment sequence
+
+1. Add the complete, reviewed v0.7 package contents to the repository root (or use Cloudflare Direct Upload with the exact extracted package contents).
+2. For a Git-connected static Pages build, use Framework preset **None**, no build command, and output directory `.` once `index.html` and `assets/` are at the repository root.
+3. Deploy to the `semesta-nusa` Pages project in R3DLAVA.
+4. Verify the live page loads, all assets resolve, and the browser console has no fatal errors.
+5. Test all player entry paths: Guest Mode, new email/password registration, existing account login, guest upgrade, cloud save, and PeerJS room create/join.
+6. Only after the tests pass, update Supabase Auth Site URL and allow-list to the final Pages hostname:
+   - Site URL: `https://semesta-nusa.pages.dev`
+   - Redirect allow-list: `https://semesta-nusa.pages.dev/**`
+7. Create a new short link pointing to the Pages URL. The existing `https://is.gd/semestanusa` link currently redirects to the old Worker; do not assume it changes automatically.
+8. Keep the old Worker live until the new site and new share link are verified. Retire it only after a deliberate cutover.
+
+## Current live fallback
+
+- Existing short link: https://is.gd/semestanusa
+- Existing Worker: https://shiny-fog-0b89.belajarmedia24.workers.dev/
+
+The old Worker belongs to the separate `belajarmedia24` Cloudflare account, not R3DLAVA. No changes have been made to it during this migration.
+
+## Security
+
+- Only the Supabase Publishable key may be present in frontend configuration.
+- Never use Supabase Secret / `service_role` keys in browser code, GitHub, or static Pages assets.
+- Keep Cloudflare and GitHub admin access protected with 2FA and recovery codes.
