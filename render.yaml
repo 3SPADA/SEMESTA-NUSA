@@ -1,0 +1,23 @@
+services:
+  # Frontend: unpacks the production bundle uploaded to the repository root.
+  - type: web
+    runtime: static
+    name: semesta-nusa-game
+    buildCommand: rm -rf .sn-deploy public && mkdir -p .sn-deploy public && unzip -o Semesta-Nusa-Online-Deploy-v0.3.zip -d .sn-deploy && cp .sn-deploy/index.html public/index.html && cp -R .sn-deploy/assets public/assets
+    staticPublishPath: public
+    autoDeployTrigger: commit
+
+  # Colyseus multiplayer server: same bundle, separate persistent Node service.
+  - type: web
+    runtime: node
+    name: semesta-nusa-online-server
+    region: singapore
+    plan: free
+    buildCommand: rm -rf .sn-deploy && mkdir -p .sn-deploy && unzip -o Semesta-Nusa-Online-Deploy-v0.3.zip -d .sn-deploy && cd .sn-deploy/online-core/server && npm install --omit=dev
+    startCommand: cd .sn-deploy/online-core/server && npm start
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 60
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
