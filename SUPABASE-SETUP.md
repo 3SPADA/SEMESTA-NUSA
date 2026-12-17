@@ -1,27 +1,55 @@
-# Supabase setup — SEMESTA NUSA v0.5
+# Supabase operations — SEMESTA NUSA
 
-The Supabase project has already been created and configured:
+## Project identity
 
 - Organization: `Nusa Wave`
 - Project: `semesta-nusa`
+- Project ref: `bgzqbrwleukdgskigint`
 - Region: Singapore (`ap-southeast-1`)
 - Database: PostgreSQL 17
-- Table: `public.player_profiles`
-- Row Level Security: enabled
-- Project URL and browser Publishable key: included in `site/supabase-config.js` in the v0.5 package
+- Status: ACTIVE_HEALTHY (checked 17 December 2026)
+- Project URL: `https://bgzqbrwleukdgskigint.supabase.co`
 
-The Cloud Save table stores a player's display name and save payload. RLS policies restrict each authenticated account to its own row. The save payload is limited to 200 KB.
+## Cloud Save
 
-## Remaining Auth configuration after Pages deployment
+Table: `public.player_profiles`
 
-1. Open Supabase Dashboard → Authentication → URL Configuration.
-2. Set the production Cloudflare Pages URL as the Site URL.
-3. Add that same production URL to the allowed Redirect URLs. Add preview URLs only if they are needed for testing.
-4. Review the email confirmation setting and keep email confirmation enabled for public signups.
-5. Test sign-up, confirmation, sign-in, sign-out, and Cloud Save from separate browsers or devices.
+- Primary key: `user_id` (references `auth.users.id`)
+- Player display name: `display_name`
+- Save payload: `save_data` (JSONB; maximum 200 KB)
+- Modified timestamp: `updated_at`
+- Row Level Security: enabled. Policies restrict a player to their own profile row.
 
-The frontend uses only the Supabase Publishable key (`sb_publishable_...`). Never expose a Supabase Secret key or `service_role` key in browser code, GitHub, or the ZIP package.
+## Target authentication model (v0.7 candidate)
 
-## Security and beta caveats
+- **Guest Mode:** Supabase anonymous sign-in, to let a new player enter without registering.
+- **Permanent player account:** email + password using Supabase Auth.
+- **Guest upgrade:** attach a verified email and password to the same guest identity so the existing `auth.uid()` and cloud profile row remain associated.
+- Google OAuth is not required by this design.
+- PeerJS remains the room transport; Colyseus experimental UI/adapter is excluded from v0.7.
 
-RLS protects players' cloud profile rows from other authenticated users, but it does not make client-owned game state cheat-proof. Currency, purchases, competitive scores, and valuable rewards need trusted server-side validation before they are treated as authoritative.
+## Required Auth configuration before releasing v0.7
+
+1. Enable Anonymous Sign-Ins in Authentication → Providers / User Signups.
+2. Review and enable Manual Identity Linking if required by the current project settings and the guest-upgrade flow.
+3. Keep email provider enabled and email confirmation enabled for public account creation.
+4. Configure the Site URL and allowed Redirect URLs only after the new Pages deployment is live and verified.
+5. Test anonymous sign-in, guest upgrade, fresh signup, existing-account login, logout/login, and cloud save with different browsers.
+
+### Auth URL configuration
+
+Until the Pages deployment is live, keep the current live Worker URL as the active Site URL/redirect target if that is what the running version uses.
+
+After the verified cutover:
+- Site URL: `https://semesta-nusa.pages.dev`
+- Allowed Redirect URL: `https://semesta-nusa.pages.dev/**`
+
+The short link `https://is.gd/semestanusa` currently redirects to the old Worker and is not an OAuth callback. Create a new short link for the Pages URL after deployment.
+
+## Security
+
+The Supabase project currently reports a warning that leaked-password protection is disabled. Review Authentication → Password Security and enable it if it is available for the project's plan.
+
+Only the Project URL and Publishable key belong in frontend code. Never expose Supabase Secret or `service_role` keys in HTML, JavaScript, ZIP packages, or GitHub.
+
+RLS protects player profile rows but does not make client-owned game state authoritative. Currency, purchases, competitive scores, and valuable rewards need trusted server-side validation before release.
